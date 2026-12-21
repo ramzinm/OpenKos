@@ -123,6 +123,7 @@ class RenewLease
                 'billing_unit' => $lockedLease->billing_unit,
                 'billing_strategy' => $lockedLease->billing_strategy,
                 'rent_due_day' => $lockedLease->rent_due_day,
+                'rent_due_on_move_in' => $lockedLease->rent_due_on_move_in,
                 'is_custom_price' => $lockedLease->is_custom_price,
                 'unit_rate_id' => $lockedLease->unit_rate_id,
                 'unit_type_rate_id' => $lockedLease->unit_type_rate_id,

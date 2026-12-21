@@ -37,8 +37,14 @@ class FinancialDashboardCalculator
 
         $selectedInvoices = $this->rowsInPeriod($invoiceRows, $periodStart, $periodEnd);
         $selectedExpenses = $this->rowsInPeriod($expenseRows, $periodStart, $periodEnd);
+
+        $operatingExpenses = $selectedExpenses->where('accounting_type', 'operating');
+        $capitalExpenses = $selectedExpenses->where('accounting_type', 'capital');
+
         $revenue = $this->amountGroups($selectedInvoices, 'revenue');
-        $expenses = $this->amountGroups($selectedExpenses, 'expenses');
+        $expenses = $this->amountGroups($operatingExpenses, 'expenses');
+        $capitalInvestments = $this->amountGroups($capitalExpenses, 'expenses');
+        $totalExpenditure = $this->amountGroups($selectedExpenses, 'expenses');
         $noi = $this->subtractGroups($revenue, $expenses);
         $billed = $revenue;
         $collected = $this->completeAmountGroups($this->amountGroups($allocationRows, 'collected'), $billed);
@@ -52,6 +58,8 @@ class FinancialDashboardCalculator
             'overview' => [
                 'revenue' => $revenue,
                 'expenses' => $expenses,
+                'capital_investments' => $capitalInvestments,
+                'total_expenditure' => $totalExpenditure,
                 'noi' => $noi,
                 'operating_margin' => $this->percentageGroups($noi, $revenue),
             ],
@@ -62,7 +70,15 @@ class FinancialDashboardCalculator
                 'collection_rate' => $this->percentageGroups($collected, $billed),
             ],
             'cash_flow' => $this->monthlyGroups($paymentRows, 'collected', $expenseRows, 'expenses', $periodStart, $periodEnd),
-            'trends' => $this->monthlyGroups($invoiceRows, 'revenue', $expenseRows, 'expenses', $trendStart, $now),
+            'trends' => $this->monthlyGroups(
+                $invoiceRows,
+                'revenue',
+                $expenseRows->where('accounting_type', 'operating'),
+                'expenses',
+                $trendStart,
+                $now,
+                $expenseRows->where('accounting_type', 'capital'),
+            ),
             'property_performance' => $this->propertyPerformance(
                 $accessibleProperties,
                 $propertyIds,
@@ -72,7 +88,7 @@ class FinancialDashboardCalculator
                 $occupancy['properties'],
             ),
             'occupancy' => $occupancy,
-            'expense_breakdown' => $this->expenseBreakdown($selectedExpenses),
+            'expense_breakdown' => $this->expenseBreakdown($operatingExpenses),
             'upcoming_receivables' => $this->monthlyAmountGroups($upcomingRows, 'receivable', $now),
         ];
     }
@@ -163,38 +179,58 @@ class FinancialDashboardCalculator
      * @return array<int, array<string, mixed>>
      */
     private function monthlyGroups(
-        Collection $leftRows,
-        string $leftColumn,
-        Collection $rightRows,
-        string $rightColumn,
-        CarbonInterface $start,
-        CarbonInterface $end,
+    Collection $leftRows,
+    string $leftColumn,
+    Collection $rightRows,
+    string $rightColumn,
+    CarbonInterface $start,
+    CarbonInterface $end,
+    ?Collection $additionalRows = null,
+    string $additionalColumn = 'capital_investments',
+): array {
+    $startMonth = $start->copy()->startOfMonth();
+    $monthCount = $startMonth->diffInMonths($end->copy()->startOfMonth());
+    $months = collect(range(0, $monthCount))->map(
+        fn (int $offset): CarbonInterface => $startMonth->copy()->addMonthsNoOverflow($offset)
+    );
+
+    $left = $this->monthlyAmountMap($leftRows, $leftColumn);
+    $right = $this->monthlyAmountMap($rightRows, $rightColumn);
+    $additional = $additionalRows !== null
+        ? $this->monthlyAmountMap($additionalRows, 'expenses')
+        : [];
+
+    return $months->map(function (CarbonInterface $month) use (
+        $left,
+        $right,
+        $additional,
+        $leftColumn,
+        $rightColumn,
+        $additionalColumn,
+        $additionalRows
     ): array {
-        $startMonth = $start->copy()->startOfMonth();
-        $monthCount = $startMonth->diffInMonths($end->copy()->startOfMonth());
-        $months = collect(range(0, $monthCount))->map(fn (int $offset): CarbonInterface => $startMonth->copy()->addMonthsNoOverflow($offset));
-        $left = $this->monthlyAmountMap($leftRows, $leftColumn);
-        $right = $this->monthlyAmountMap($rightRows, $rightColumn);
+        $monthKey = $month->toDateString();
+        $leftGroups = $this->mapToGroups($left[$monthKey] ?? []);
+        $rightGroups = $this->mapToGroups($right[$monthKey] ?? []);
 
-        return $months->map(function (CarbonInterface $month) use ($left, $right, $leftColumn, $rightColumn): array {
-            $monthKey = $month->toDateString();
-            $leftGroups = $this->mapToGroups($left[$monthKey] ?? []);
-            $rightGroups = $this->mapToGroups($right[$monthKey] ?? []);
-            $result = [
-                'month' => $monthKey,
-                'label' => $month->format('M Y'),
-                $leftColumn => $leftGroups,
-                $rightColumn => $rightGroups,
-            ];
+        $result = [
+            'month' => $monthKey,
+            'label' => $month->format('M Y'),
+            $leftColumn => $leftGroups,
+            $rightColumn => $rightGroups,
+        ];
 
-            if ($leftColumn === 'revenue' && $rightColumn === 'expenses') {
-                $result['noi'] = $this->subtractGroups($leftGroups, $rightGroups);
-            }
+        if ($additionalRows !== null) {
+            $result[$additionalColumn] = $this->mapToGroups($additional[$monthKey] ?? []);
+        }
 
-            return $result;
-        })->all();
-    }
+        if ($leftColumn === 'revenue' && $rightColumn === 'expenses') {
+            $result['noi'] = $this->subtractGroups($leftGroups, $rightGroups);
+        }
 
+        return $result;
+    })->all();
+}
     /**
      * @param  Collection<int, object>  $rows
      * @return array<string, array<string, string>>
@@ -286,7 +322,14 @@ class FinancialDashboardCalculator
     ): array {
         $properties = $accessibleProperties->filter(fn (array $property): bool => $propertyIds->contains($property['id']));
         $invoiceAmounts = $this->propertyAmountMap($invoiceRows, 'revenue');
-        $expenseAmounts = $this->propertyAmountMap($expenseRows, 'expenses');
+
+        $operatingExpenseRows = $expenseRows->where('accounting_type', 'operating');
+        $capitalExpenseRows = $expenseRows->where('accounting_type', 'capital');
+
+        $expenseAmounts = $this->propertyAmountMap($operatingExpenseRows, 'expenses');
+        $capitalAmounts = $this->propertyAmountMap($capitalExpenseRows, 'expenses');
+        $totalExpenditureAmounts = $this->propertyAmountMap($expenseRows, 'expenses');
+
         $collectedAmounts = $this->propertyAmountMap($allocationRows, 'collected');
         $outstandingAmounts = $this->propertyAmountMap($invoiceRows, 'outstanding_amount');
 
@@ -295,6 +338,8 @@ class FinancialDashboardCalculator
         return $properties->map(function (array $property) use ($invoiceAmounts, $expenseAmounts, $collectedAmounts, $outstandingAmounts, $occupancyByProperty): array {
             $revenue = $this->mapToGroups($invoiceAmounts[$property['id']] ?? []);
             $expenses = $this->mapToGroups($expenseAmounts[$property['id']] ?? []);
+            $capitalInvestments = $this->mapToGroups($capitalAmounts[$property['id']] ?? []);
+            $totalExpenditure = $this->mapToGroups($totalExpenditureAmounts[$property['id']] ?? []);
             $noi = $this->subtractGroups($revenue, $expenses);
             $collected = $this->completeAmountGroups($this->mapToGroups($collectedAmounts[$property['id']] ?? []), $revenue);
             $outstanding = $this->mapToGroups($outstandingAmounts[$property['id']] ?? []);
@@ -304,6 +349,8 @@ class FinancialDashboardCalculator
                 'name' => $property['name'],
                 'revenue' => $revenue,
                 'expenses' => $expenses,
+                'capital_investments' => $capitalInvestments,
+                'total_expenditure' => $totalExpenditure,
                 'noi' => $noi,
                 'operating_margin' => $this->percentageGroups($noi, $revenue),
                 'billed' => $revenue,

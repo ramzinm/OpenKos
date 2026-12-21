@@ -1,4 +1,5 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import { Button } from '@/components/ui/button';
 import { EntityWorkspaceLayout } from '@/components/shared/entity-workspace-layout';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { WorkspaceTabs } from '@/components/shared/workspace-tabs';
@@ -44,10 +45,26 @@ export default function MaintenanceTicketWorkspace({
             />
 
             <div className="space-y-6">
-                <div className="flex gap-2">
-                    <StatusBadge domain="maintenance" value={ticket.status} />
-                    <Badge variant="outline">{ticket.priority}</Badge>
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge domain="maintenance" value={ticket.status} />
+                <Badge variant="outline">{ticket.priority}</Badge>
+
+                {ticket.expense ? (
+                    <Badge variant="secondary">Added to Expenses</Badge>
+                ) : ticket.status === 'resolved' &&
+                ticket.cost !== null &&
+                Number(ticket.cost) > 0 ? (
+                    <Button
+                        onClick={() =>
+                            router.post(
+                                `/maintenance-tickets/${ticket.id}/add-to-expenses`,
+                            )
+                        }
+                    >
+                        Add to Expenses
+                    </Button>
+                ) : null}
+            </div>
 
                 <div className="grid grid-cols-2 gap-4 rounded-lg border p-4 md:grid-cols-4">
                     <Field

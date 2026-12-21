@@ -63,6 +63,7 @@ export type ExpenseCategory = {
     id: number;
     slug: string;
     label: string;
+    accounting_type: 'operating' | 'capital';
     is_active: boolean;
     sort_order?: number;
     expenses_count?: number;
@@ -80,6 +81,7 @@ export type ExpenseReceipt = {
 export type Expense = {
     id: number;
     property_id: number;
+    unit_id: number | null;
     expense_category_id: number;
     recurring_expense_id: number | null;
     amount: string;
@@ -96,7 +98,13 @@ export type Expense = {
     created_at: string;
     updated_at: string;
     property?: { id: number; name: string } | null;
+    unit?: { id: number; name: string } | null;
     category?: ExpenseCategory | null;
+    maintenance_ticket?: {
+        id: number;
+        title: string;
+        reference: string | null;
+    } | null;
     recurring_expense?: {
         id: number;
         vendor: string | null;
@@ -496,6 +504,7 @@ export type LeaseInfo = {
     deposit_refunded_at: string | null;
     deposit_settlement?: DepositSettlement | null;
     rent_due_day: number;
+    rent_due_on_move_in: boolean;
     status: string;
     notes: string | null;
     tenants: TenantInfo[];
@@ -524,6 +533,7 @@ export type Lease = {
     deposit_refunded_at: string | null;
     deposit_settlement?: DepositSettlement | null;
     rent_due_day: number;
+    rent_due_on_move_in: boolean;
     status: string;
     termination_date: string | null;
     termination_reason: string | null;
@@ -715,6 +725,7 @@ export type MaintenanceTicket = {
         roles?: { name: string; label?: string }[];
     } | null;
     maintenance_transfer_to?: string | null;
+    expense?: { id: number; maintenance_ticket_id?: number } | null;
 };
 
 export type ProofRow = {

@@ -21,6 +21,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
     Sheet,
     SheetContent,
     SheetDescription,
@@ -44,6 +51,7 @@ function CategoryFormSheet({
     const isEdit = Boolean(category);
     const { data, setData, submit, reset, processing, errors } = useForm({
         label: category?.label ?? '',
+        accounting_type: category?.accounting_type ?? 'operating',
         is_active: category?.is_active ?? true,
     });
 
@@ -99,6 +107,45 @@ function CategoryFormSheet({
                         />
                         <InputError message={errors.label} />
                     </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="accounting_type">
+                            {t('Accounting Type')}
+                        </Label>
+                        <Select
+                            value={data.accounting_type}
+                            onValueChange={(value) =>
+                                setData(
+                                    'accounting_type',
+                                    value as 'operating' | 'capital',
+                                )
+                            }
+                        >
+                            <SelectTrigger
+                                id="accounting_type"
+                                className="w-full"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="operating">
+                                    {t('Operating Expense')}
+                                </SelectItem>
+                                <SelectItem value="capital">
+                                    {t('Capital Investment')}
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <p className="text-sm text-muted-foreground">
+                            {data.accounting_type === 'operating'
+                                ? t(
+                                      'Day-to-day expenses that affect operating profit.',
+                                  )
+                                : t(
+                                      'Long-term property investments, renovations and furnishing.',
+                                  )}
+                        </p>
+                        <InputError message={errors.accounting_type} />
+                    </div>
                     <div className="flex items-center justify-end gap-3">
                         <Button
                             type="button"
@@ -142,6 +189,7 @@ export default function ExpenseCategories({
     function toggleActive(category: ExpenseCategory, isActive: boolean) {
         router.patch(expenseCategories.update.url(category), {
             label: category.label,
+            accounting_type: category.accounting_type,
             is_active: isActive,
         });
     }
@@ -196,6 +244,9 @@ export default function ExpenseCategories({
                                             {t('Label')}
                                         </th>
                                         <th className="px-4 py-3 font-medium">
+                                            {t('Accounting Type')}
+                                        </th>
+                                        <th className="px-4 py-3 font-medium">
                                             {t('In use')}
                                         </th>
                                         <th className="px-4 py-3 font-medium">
@@ -207,8 +258,10 @@ export default function ExpenseCategories({
                                 <tbody>
                                     {categories.map((category) => {
                                         const inUse =
-                                            (category.expenses_count ?? 0) > 0 ||
-                                            (category.recurring_expenses_count ?? 0) > 0;
+                                            (category.expenses_count ?? 0) >
+                                                0 ||
+                                            (category.recurring_expenses_count ??
+                                                0) > 0;
 
                                         return (
                                             <tr
@@ -218,8 +271,19 @@ export default function ExpenseCategories({
                                                 <td className="px-4 py-3 font-medium">
                                                     {category.label}
                                                 </td>
+                                                <td className="px-4 py-3">
+                                                    {category.accounting_type ===
+                                                    'capital'
+                                                        ? t(
+                                                              'Capital Investment',
+                                                          )
+                                                        : t(
+                                                              'Operating Expense',
+                                                          )}
+                                                </td>
                                                 <td className="px-4 py-3 text-muted-foreground tabular-nums">
-                                                    {(category.expenses_count ?? 0) +
+                                                    {(category.expenses_count ??
+                                                        0) +
                                                         (category.recurring_expenses_count ??
                                                             0)}
                                                 </td>

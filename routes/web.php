@@ -18,11 +18,13 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PropertyAmenityController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\PropertyDocumentsController;
+use App\Http\Controllers\PropertyExpensesController;
 use App\Http\Controllers\PropertyLeasesController;
 use App\Http\Controllers\PropertyMediaController;
 use App\Http\Controllers\PropertyRateController;
 use App\Http\Controllers\PropertyUnitTypeController;
 use App\Http\Controllers\PublicListingController;
+use App\Http\Controllers\UnitExpensesController;
 use App\Http\Controllers\PublicListingMediaController;
 use App\Http\Controllers\RecurringExpenseController;
 use App\Http\Controllers\RoleController;
@@ -187,6 +189,9 @@ Route::middleware(['auth', 'verified', 'permission:dashboard.view'])->group(func
                 Route::patch('publication', [PropertyController::class, 'updatePublication'])->name('publication.update')->middleware('permission:properties.update');
                 Route::post('restore', [PropertyController::class, 'restore'])->name('restore')->middleware('permission:properties.update');
                 Route::get('leases', PropertyLeasesController::class)->name('workspace.leases')->middleware('permission:properties.view');
+                Route::get('expenses', PropertyExpensesController::class)
+                    ->name('workspace.expenses')
+                    ->middleware('permission:expenses.view');
                 Route::get('documents', PropertyDocumentsController::class)->name('workspace.documents')->middleware('permission:properties.view');
                 Route::get('inspections', [InspectionController::class, 'propertyIndex'])
                     ->name('workspace.inspections')
@@ -300,6 +305,9 @@ Route::middleware(['auth', 'verified', 'permission:dashboard.view'])->group(func
                         Route::get('maintenance-history', [UnitController::class, 'maintenanceHistory'])
                             ->name('maintenance-history')
                             ->middleware('permission:maintenance-tickets.view');
+                        Route::get('expenses', UnitExpensesController::class)
+                            ->name('expenses')
+                            ->middleware('permission:expenses.view');
                         Route::get('lease-history', [UnitController::class, 'leaseHistory'])
                             ->name('lease-history')
                             ->middleware('permission:leases.view');
@@ -439,6 +447,9 @@ Route::middleware(['auth', 'verified', 'permission:dashboard.view'])->group(func
             Route::put('/', [MaintenanceTicketController::class, 'update'])->name('update')->middleware('permission:maintenance-tickets.update');
             Route::delete('/', [MaintenanceTicketController::class, 'destroy'])->name('destroy')->middleware('permission:maintenance-tickets.delete');
             Route::post('assign', [MaintenanceTicketController::class, 'assign'])->name('assign');
+            Route::post('add-to-expenses', [MaintenanceTicketController::class, 'addToExpenses'])
+                ->name('add-to-expenses')
+                ->middleware('permission:expenses.create');
         });
     });
 

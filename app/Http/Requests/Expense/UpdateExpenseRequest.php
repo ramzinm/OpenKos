@@ -42,6 +42,11 @@ class UpdateExpenseRequest extends FormRequest
                 },
             ],
             'expense_category_id' => ['required', 'integer', Rule::exists('expense_categories', 'id')],
+            'unit_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('units', 'id')->where('property_id', $this->input('property_id')),
+            ],
             'amount' => [
                 'required',
                 new MoneyAmount($expense instanceof Expense ? (string) $expense->currency : null, allowZero: false),

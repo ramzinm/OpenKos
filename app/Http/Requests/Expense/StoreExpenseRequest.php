@@ -40,6 +40,11 @@ class StoreExpenseRequest extends FormRequest
                 'integer',
                 Rule::exists('expense_categories', 'id')->where('is_active', true),
             ],
+            'unit_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('units', 'id')->where('property_id', $this->input('property_id')),
+            ],
             'amount' => [
                 'required',
                 new MoneyAmount($this->input('currency'), allowZero: false),

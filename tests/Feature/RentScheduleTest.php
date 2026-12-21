@@ -254,3 +254,121 @@ it('allows owner to view schedule without property assignment', function () {
 
     $this->getJson("/leases/{$lease->id}/rent-schedule")->assertOk();
 });
+it('schedules monthly rent from the move-in anniversary date', function () {
+    $lease = createScheduleLease([
+        'start_date' => '2027-01-15',
+        'rent_due_on_move_in' => true,
+        'billing_unit' => 'month',
+        'billing_interval' => 1,
+        'billing_strategy' => 'advance',
+    ]);
+
+    Carbon::setTestNow('2027-01-01');
+
+    $schedule = $lease->schedule(months: 3);
+
+    expect($schedule)->toHaveCount(3);
+    expect($schedule[0]->period_start->format('Y-m-d'))->toBe('2027-01-15');
+    expect($schedule[0]->period_end->format('Y-m-d'))->toBe('2027-02-14');
+    expect($schedule[0]->due_date->format('Y-m-d'))->toBe('2027-01-15');
+    expect($schedule[1]->period_start->format('Y-m-d'))->toBe('2027-02-15');
+    expect($schedule[2]->period_start->format('Y-m-d'))->toBe('2027-03-15');
+
+    Carbon::setTestNow();
+});
+
+it('supports three-month billing from the move-in date', function () {
+    $lease = createScheduleLease([
+        'start_date' => '2027-01-15',
+        'rent_due_on_move_in' => true,
+        'billing_unit' => 'month',
+        'billing_interval' => 3,
+    ]);
+
+    Carbon::setTestNow('2027-01-01');
+
+    $schedule = $lease->schedule(months: 12);
+
+    expect($schedule[0]->period_start->format('Y-m-d'))->toBe('2027-01-15');
+    expect($schedule[0]->period_end->format('Y-m-d'))->toBe('2027-04-14');
+    expect($schedule[1]->period_start->format('Y-m-d'))->toBe('2027-04-15');
+
+    Carbon::setTestNow();
+});
+
+it('supports six-month billing from the move-in date', function () {
+    $lease = createScheduleLease([
+        'start_date' => '2027-01-15',
+        'rent_due_on_move_in' => true,
+        'billing_unit' => 'month',
+        'billing_interval' => 6,
+    ]);
+
+    Carbon::setTestNow('2027-01-01');
+
+    $schedule = $lease->schedule(months: 12);
+
+    expect($schedule[0]->period_end->format('Y-m-d'))->toBe('2027-07-14');
+    expect($schedule[1]->period_start->format('Y-m-d'))->toBe('2027-07-15');
+
+    Carbon::setTestNow();
+});
+
+it('supports yearly billing from the move-in date', function () {
+    $lease = createScheduleLease([
+        'start_date' => '2027-01-15',
+        'rent_due_on_move_in' => true,
+        'billing_unit' => 'year',
+        'billing_interval' => 1,
+    ]);
+
+    Carbon::setTestNow('2027-01-01');
+
+    $schedule = $lease->schedule(months: 24);
+
+    expect($schedule)->toHaveCount(2);
+    expect($schedule[0]->period_start->format('Y-m-d'))->toBe('2027-01-15');
+    expect($schedule[0]->period_end->format('Y-m-d'))->toBe('2028-01-14');
+    expect($schedule[1]->period_start->format('Y-m-d'))->toBe('2028-01-15');
+
+    Carbon::setTestNow();
+});
+
+it('restores the original anniversary day after February', function () {
+    $lease = createScheduleLease([
+        'start_date' => '2027-01-31',
+        'rent_due_on_move_in' => true,
+        'billing_unit' => 'month',
+        'billing_interval' => 1,
+    ]);
+
+    Carbon::setTestNow('2027-01-01');
+
+    $schedule = $lease->schedule(months: 4);
+
+    expect($schedule[0]->period_end->format('Y-m-d'))->toBe('2027-02-27');
+    expect($schedule[1]->period_start->format('Y-m-d'))->toBe('2027-02-28');
+    expect($schedule[2]->period_start->format('Y-m-d'))->toBe('2027-03-31');
+
+    Carbon::setTestNow();
+});
+
+it('sets arrears rent due on the next period anniversary', function () {
+    $lease = createScheduleLease([
+        'start_date' => '2027-01-15',
+        'rent_due_on_move_in' => true,
+        'billing_unit' => 'month',
+        'billing_interval' => 1,
+        'billing_strategy' => 'arrears',
+    ]);
+
+    Carbon::setTestNow('2027-01-01');
+
+    $schedule = $lease->schedule(months: 2);
+
+    expect($schedule[0]->period_start->format('Y-m-d'))->toBe('2027-01-15');
+    expect($schedule[0]->period_end->format('Y-m-d'))->toBe('2027-02-14');
+    expect($schedule[0]->due_date->format('Y-m-d'))->toBe('2027-02-15');
+
+    Carbon::setTestNow();
+});

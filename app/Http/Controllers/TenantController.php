@@ -209,6 +209,7 @@ class TenantController extends Controller
             depositRefundedAt: null,
             rentDueDay: $validated['rent_due_day'] ?? null,
             notes: $validated['notes'] ?? null,
+            rentDueOnMoveIn: $validated['rent_due_on_move_in'] ?? false,
         );
 
         $action->execute($unit, $data);

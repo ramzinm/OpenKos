@@ -1,4 +1,5 @@
 import { useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { InputError } from '@/components/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,9 +35,13 @@ export default function LeaseEditSheet({
 }) {
     const { setting } = usePage<{ setting: { currency: string } }>().props;
     const currency = lease?.currency ?? setting.currency;
+    const [sameAsMoveInDate, setSameAsMoveInDate] = useState(
+        lease?.rent_due_on_move_in ?? false,
+    );
     const { data, setData, submit, processing, errors } = useForm({
         rent_amount: lease?.rent_amount ?? '',
         rent_due_day: lease ? String(lease.rent_due_day) : '1',
+        rent_due_on_move_in: lease?.rent_due_on_move_in ?? false,
         deposit_refunded_at: lease?.deposit_refunded_at?.split('T')[0] ?? '',
         notes: lease?.notes ?? '',
     });
@@ -171,15 +176,37 @@ export default function LeaseEditSheet({
                                         {t('Rent Due Every Month')}
                                     </Label>
                                     <Select
-                                        value={data.rent_due_day}
-                                        onValueChange={(v) =>
-                                            setData('rent_due_day', v)
+                                        value={
+                                            sameAsMoveInDate
+                                                ? 'move_in'
+                                                : data.rent_due_day
                                         }
+                                        onValueChange={(v) => {
+                                            if (v === 'move_in') {
+                                                setSameAsMoveInDate(true);
+                                                setData('rent_due_on_move_in', true);
+
+                                                const day = lease.start_date
+                                                    ? parseInt(lease.start_date.split('T')[0].split('-')[2], 10)
+                                                    : NaN;
+
+                                                if (!isNaN(day)) {
+                                                    setData('rent_due_day', String(day));
+                                                }
+                                            } else {
+                                                setSameAsMoveInDate(false);
+                                                setData('rent_due_on_move_in', false);
+                                                setData('rent_due_day', v);
+                                            }
+                                        }}
                                     >
                                         <SelectTrigger>
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
+                                        <SelectItem value="move_in">
+                                            {t('Same as move-in date')}
+                                        </SelectItem>
                                             {DUE_DAY_OPTIONS.map((opt) => (
                                                 <SelectItem
                                                     key={opt.value}

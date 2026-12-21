@@ -106,7 +106,7 @@ test('mail manager dispatches MailSent event on successful send', function () {
 
 test('mail manager dispatches MailFailed event and throws MailDeliveryException on failure', function () {
     Event::fake();
-    Setting::set('mail_config', ['driver' => 'smtp', 'host' => '']);
+    Setting::set('mail_config', ['driver' => 'smtp', 'host' => '127.0.0.1', 'port' => 1]);
 
     $manager = app(MailManager::class);
     $message = new MailMessage(

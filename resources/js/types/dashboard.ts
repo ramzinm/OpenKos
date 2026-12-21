@@ -39,6 +39,7 @@ export type FinancialTrendPoint = {
     label: string;
     revenue: MoneyAggregate[];
     expenses: MoneyAggregate[];
+    capital_investments: MoneyAggregate[];
     noi: MoneyAggregate[];
 };
 
@@ -54,6 +55,8 @@ export type FinancialPropertyPerformance = {
     name: string;
     revenue: MoneyAggregate[];
     expenses: MoneyAggregate[];
+    capital_investments: MoneyAggregate[];
+    total_expenditure: MoneyAggregate[];
     noi: MoneyAggregate[];
     operating_margin: RateAggregate[];
     billed: MoneyAggregate[];
@@ -74,6 +77,8 @@ export type FinancialDashboardData = {
     overview: {
         revenue: MoneyAggregate[];
         expenses: MoneyAggregate[];
+        capital_investments: MoneyAggregate[];
+        total_expenditure: MoneyAggregate[];
         noi: MoneyAggregate[];
         operating_margin: RateAggregate[];
     };

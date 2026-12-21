@@ -52,6 +52,12 @@ export function UnitLayout({
                         label: 'Maintenance',
                         href: `${base}/maintenance-history`,
                     },
+
+                    {
+                        key: 'expenses',
+                        label: 'Expenses',
+                        href: `${base}/expenses`,
+                    },
                     {
                         key: 'inspections',
                         label: 'Inspections',

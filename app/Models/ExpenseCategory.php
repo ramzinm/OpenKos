@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'slug',
     'label',
+    'accounting_type',
     'is_active',
     'sort_order',
 ])]

@@ -28,6 +28,7 @@ const OTHER_CURRENCY = '__other__';
 
 type ExpenseFormData = {
     property_id: string;
+    unit_id: string;
     expense_category_id: string;
     amount: string;
     currency: string;
@@ -49,7 +50,11 @@ export default function ExpenseFormSheet({
     onOpenChange,
 }: {
     expense?: Expense | null;
-    properties: { id: number; name: string }[];
+    properties: {
+        id: number;
+        name: string;
+        units: { id: number; name: string }[];
+    }[];
     categories: ExpenseCategory[];
     currencies: string[];
     open: boolean;
@@ -109,6 +114,7 @@ export default function ExpenseFormSheet({
                 : properties[0]
                   ? String(properties[0].id)
                   : '',
+            unit_id: expense?.unit_id ? String(expense.unit_id) : '',
             expense_category_id: expense?.expense_category_id
                 ? String(expense.expense_category_id)
                 : (categories
@@ -152,6 +158,16 @@ export default function ExpenseFormSheet({
         value: String(property.id),
         label: property.name,
     }));
+    const selectedProperty = properties.find(
+        (property) => String(property.id) === data.property_id,
+    );
+    
+    const availableUnits = selectedProperty?.units ?? [];
+    
+    const unitOptions = availableUnits.map((unit) => ({
+        value: String(unit.id),
+        label: unit.name,
+    }));
 
     return (
         <Sheet
@@ -183,17 +199,33 @@ export default function ExpenseFormSheet({
                             <SearchableSelect
                                 options={propertyOptions}
                                 value={data.property_id || null}
-                                onChange={(value) =>
-                                    setData(
-                                        'property_id',
-                                        value === null ? '' : String(value),
-                                    )
-                                }
+                                onChange={(value) => {
+                                    setData((previousData) => ({
+                                        ...previousData,
+                                        property_id: value === null ? '' : String(value),
+                                        unit_id: '',
+                                    }));
+                                }}
                                 placeholder={t('Select property...')}
                                 searchPlaceholder={t('Search property...')}
                                 emptyText={t('No properties found.')}
                             />
                             <InputError message={errors.property_id} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label>{t('Unit (Optional)')}</Label>
+                            <SearchableSelect
+                                options={unitOptions}
+                                value={data.unit_id || null}
+                                onChange={(value) =>
+                                    setData('unit_id', value === null ? '' : String(value))
+                                }
+                                placeholder={t('Select unit...')}
+                                searchPlaceholder={t('Search unit...')}
+                                emptyText={t('No units found.')}
+                                disabled={!data.property_id || availableUnits.length === 0}
+                            />
+                            <InputError message={errors.unit_id} />
                         </div>
 
                         <div className="grid w-full gap-2">

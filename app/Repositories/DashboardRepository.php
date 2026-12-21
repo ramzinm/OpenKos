@@ -120,8 +120,8 @@ final class DashboardRepository
             ->whereIn('expenses.property_id', $propertyIds)
             ->where('expenses.status', ExpenseStatus::Active->value)
             ->whereBetween('expenses.expense_date', [$start->toDateString(), $end->toDateString()])
-            ->selectRaw("expenses.property_id, expenses.expense_category_id as category_id, expense_categories.label as category_label, expenses.currency, {$month} as month, SUM(expenses.amount) as expenses")
-            ->groupBy('expenses.property_id', 'expenses.expense_category_id', 'expense_categories.label', 'expenses.currency')
+            ->selectRaw("expenses.property_id, expenses.expense_category_id as category_id, expense_categories.accounting_type, expense_categories.label as category_label, expenses.currency, {$month} as month, SUM(expenses.amount) as expenses")
+            ->groupBy('expenses.property_id', 'expenses.expense_category_id', 'expense_categories.accounting_type', 'expense_categories.label', 'expenses.currency')
             ->groupByRaw($month)
             ->get();
     }

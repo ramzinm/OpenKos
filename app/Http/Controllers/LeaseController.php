@@ -321,6 +321,7 @@ class LeaseController extends Controller
             depositRefundedAt: $request->deposit_refunded_at,
             rentDueDay: $request->rent_due_day,
             notes: $request->notes,
+            rentDueOnMoveIn: $request->boolean('rent_due_on_move_in'),
         );
 
         $oldUnitStatus = $unit->status;
@@ -368,6 +369,7 @@ class LeaseController extends Controller
             rentDueDay: $request->rent_due_day,
             notes: $request->notes,
             propertyRateId: $request->property_rate_id,
+            rentDueOnMoveIn: $request->boolean('rent_due_on_move_in'),
         ));
 
         $lease->load('tenants:id,name,phone', 'primaryTenant:id,name,phone');

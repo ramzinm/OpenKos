@@ -288,6 +288,7 @@ class MoveOutLease
                 'deposit_refund_amount' => $depositRefundAmount,
                 'deposit_refunded_at' => $data->carryDepositRefund ? $lease->deposit_refunded_at : null,
                 'rent_due_day' => $lease->rent_due_day,
+                'rent_due_on_move_in' => $lease->rent_due_on_move_in,
                 'status' => LeaseStatus::Active,
                 'notes' => 'Moved from unit '.$oldUnit->name.' on '.now()->format('Y-m-d'),
             ]);

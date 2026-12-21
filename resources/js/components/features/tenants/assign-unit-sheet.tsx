@@ -56,6 +56,7 @@ export default function AssignUnitSheet({
     const [hasDeposit, setHasDeposit] = useState(false);
     const [overridePrice, setOverridePrice] = useState(false);
     const dueDayInitialized = useRef(false);
+    const [sameAsMoveInDate, setSameAsMoveInDate] = useState(false);
 
     const { data, setData, transform, submit, reset, processing, errors } =
         useForm({
@@ -68,6 +69,7 @@ export default function AssignUnitSheet({
             billing_interval: '1',
             billing_unit: 'month',
             rent_due_day: '1',
+            rent_due_on_move_in: false,
             billing_strategy: 'advance',
             deposit_amount: '0',
             deposit_paid_at: '',
@@ -204,6 +206,7 @@ export default function AssignUnitSheet({
             setHasDeposit(false);
             setOverridePrice(false);
             dueDayInitialized.current = false;
+            setSameAsMoveInDate(false);
             unitInitialized.current = false;
         }
     }
@@ -289,26 +292,31 @@ export default function AssignUnitSheet({
     }
 
     function handleStartDateChange(e: React.ChangeEvent<HTMLInputElement>) {
-        setData('start_date', e.target.value);
-
+        const newDate = e.target.value;
+        setData('start_date', newDate);
+    
+        const day = newDate ? parseInt(newDate.split('-')[2], 10) : NaN;
+    
+        if (sameAsMoveInDate && !isNaN(day)) {
+            setData('rent_due_day', String(day));
+            setData('rent_due_on_move_in', true);
+            return;
+        }
+    
         if (dueDayInitialized.current) {
             return;
         }
-
-        const day = e.target.value
-            ? parseInt(e.target.value.split('-')[2], 10)
-            : NaN;
-
+    
         if (!isNaN(day) && day >= 1 && day <= 31) {
             const match = DUE_DAY_OPTIONS.find(
                 (o) => parseInt(o.value, 10) === day,
             );
-
+    
             if (match) {
                 setData('rent_due_day', match.value);
             }
         }
-
+    
         dueDayInitialized.current = true;
     }
 
@@ -539,10 +547,29 @@ export default function AssignUnitSheet({
                                         {t('Rent Due Every Month')}
                                     </Label>
                                     <Select
-                                        value={data.rent_due_day}
-                                        onValueChange={(v) =>
-                                            setData('rent_due_day', v)
+                                        value={
+                                            sameAsMoveInDate
+                                                ? 'move_in'
+                                                : data.rent_due_day
                                         }
+                                        onValueChange={(v) => {
+                                            if (v === 'move_in') {
+                                                setSameAsMoveInDate(true);
+                                                setData('rent_due_on_move_in', true);
+
+                                                const day = data.start_date
+                                                    ? parseInt(data.start_date.split('-')[2], 10)
+                                                    : NaN;
+
+                                                if (!isNaN(day)) {
+                                                    setData('rent_due_day', String(day));
+                                                }
+                                            } else {
+                                                setSameAsMoveInDate(false);
+                                                setData('rent_due_on_move_in', false);
+                                                setData('rent_due_day', v);
+                                            }
+                                        }}
                                     >
                                         <SelectTrigger className="w-full">
                                             <SelectValue
@@ -552,6 +579,9 @@ export default function AssignUnitSheet({
                                             />
                                         </SelectTrigger>
                                         <SelectContent>
+                                        <SelectItem value="move_in">
+                                            {t('Same as move-in date')}
+                                        </SelectItem>
                                             {DUE_DAY_OPTIONS.map((opt) => (
                                                 <SelectItem
                                                     key={opt.value}

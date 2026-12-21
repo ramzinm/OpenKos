@@ -54,6 +54,7 @@ export default function AssignTenantSheet({
     const [hasDeposit, setHasDeposit] = useState(false);
     const [overridePrice, setOverridePrice] = useState(false);
     const dueDayInitialized = useRef(false);
+    const [sameAsMoveInDate, setSameAsMoveInDate] = useState(false);
 
     const defaultRate =
         unit?.effective_rates?.find(
@@ -86,6 +87,7 @@ export default function AssignTenantSheet({
             rent_due_day: activeLease
                 ? String(activeLease.rent_due_day ?? '')
                 : '1',
+            rent_due_on_move_in: false,
             billing_strategy: activeLease
                 ? (activeLease.billing_strategy ?? '')
                 : 'advance',
@@ -102,6 +104,7 @@ export default function AssignTenantSheet({
             setHasDeposit(false);
             setOverridePrice(false);
             dueDayInitialized.current = false;
+            setSameAsMoveInDate(false);
         }
     }
 
@@ -198,26 +201,31 @@ export default function AssignTenantSheet({
     }
 
     function handleStartDateChange(e: React.ChangeEvent<HTMLInputElement>) {
-        setData('start_date', e.target.value);
-
+        const newDate = e.target.value;
+        setData('start_date', newDate);
+    
+        const day = newDate ? parseInt(newDate.split('-')[2], 10) : NaN;
+    
+        if (sameAsMoveInDate && !isNaN(day)) {
+            setData('rent_due_day', String(day));
+            setData('rent_due_on_move_in', true);
+            return;
+        }
+    
         if (dueDayInitialized.current) {
             return;
         }
-
-        const day = e.target.value
-            ? parseInt(e.target.value.split('-')[2], 10)
-            : NaN;
-
+    
         if (!isNaN(day) && day >= 1 && day <= 31) {
             const match = DUE_DAY_OPTIONS.find(
                 (o) => parseInt(o.value, 10) === day,
             );
-
+    
             if (match) {
                 setData('rent_due_day', match.value);
             }
         }
-
+    
         dueDayInitialized.current = true;
     }
 
@@ -476,10 +484,29 @@ export default function AssignTenantSheet({
                                         {t('Rent Due Every Month')}
                                     </Label>
                                     <Select
-                                        value={data.rent_due_day}
-                                        onValueChange={(v) =>
-                                            setData('rent_due_day', v)
+                                        value={
+                                            sameAsMoveInDate
+                                                ? 'move_in'
+                                                : data.rent_due_day
                                         }
+                                        onValueChange={(v) => {
+                                            if (v === 'move_in') {
+                                                setSameAsMoveInDate(true);
+                                                setData('rent_due_on_move_in', true);
+
+                                                const day = data.start_date
+                                                    ? parseInt(data.start_date.split('-')[2], 10)
+                                                    : NaN;
+
+                                                if (!isNaN(day)) {
+                                                    setData('rent_due_day', String(day));
+                                                }
+                                            } else {
+                                                setSameAsMoveInDate(false);
+                                                setData('rent_due_on_move_in', false);
+                                                setData('rent_due_day', v);
+                                            }
+                                        }}
                                     >
                                         <SelectTrigger className="w-full">
                                             <SelectValue
@@ -489,6 +516,9 @@ export default function AssignTenantSheet({
                                             />
                                         </SelectTrigger>
                                         <SelectContent>
+                                        <SelectItem value="move_in">
+                                            {t('Same as move-in date')}
+                                        </SelectItem>
                                             {DUE_DAY_OPTIONS.map((opt) => (
                                                 <SelectItem
                                                     key={opt.value}

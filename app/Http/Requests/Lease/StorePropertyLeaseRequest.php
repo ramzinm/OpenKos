@@ -51,6 +51,7 @@ class StorePropertyLeaseRequest extends FormRequest
             'deposit_refund_amount' => ['nullable', new MoneyAmount($rate?->currency)],
             'deposit_refunded_at' => ['nullable', 'date'],
             'rent_due_day' => ['nullable', 'integer', 'between:1,31'],
+            'rent_due_on_move_in' => ['sometimes', 'boolean'],
             'notes' => ['nullable', 'string', 'max:65535'],
         ];
     }

@@ -193,6 +193,10 @@ class Unit extends Model
     {
         return $this->hasMany(MaintenanceTicket::class);
     }
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
 
     public function inspections(): HasMany
     {

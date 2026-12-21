@@ -16,6 +16,7 @@ class StoreExpenseCategoryRequest extends FormRequest
     {
         return [
             'label' => ['required', 'string', 'max:255', Rule::unique('expense_categories', 'label')],
+            'accounting_type' => ['required', Rule::in(['operating', 'capital'])],
             'is_active' => ['nullable', 'boolean'],
         ];
     }

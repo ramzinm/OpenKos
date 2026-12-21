@@ -32,7 +32,11 @@ import type {
 
 type PageProps = {
     expenses: PaginatedData<Expense>;
-    properties: { id: number; name: string }[];
+    properties: {
+        id: number;
+        name: string;
+        units: { id: number; name: string }[];
+    }[];
     categories: ExpenseCategory[];
     currencies: string[];
     can: { create: boolean; update: boolean; delete: boolean };
@@ -140,6 +144,12 @@ export default function Index({
             label: t('Property'),
             sortable: true,
             render: (expense) => expense.property?.name ?? '—',
+        },
+        {
+            key: 'unit_name',
+            label: t('Unit'),
+            sortable: true,
+            render: (expense) => expense.unit?.name ?? '—',
         },
         {
             key: 'category_name',
@@ -384,7 +394,7 @@ export default function Index({
                             onChange={table.onSearchChange}
                             onClear={table.clearSearch}
                             placeholder={t(
-                                'Search by vendor, property, category, or reference...',
+                                'Search by vendor, property, unit, category, or reference...',
                             )}
                         />
                     }

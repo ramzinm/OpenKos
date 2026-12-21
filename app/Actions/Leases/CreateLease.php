@@ -218,6 +218,7 @@ class CreateLease
             'deposit_refund_amount' => $depositRefundAmount,
             'deposit_refunded_at' => $data->depositRefundedAt,
             'rent_due_day' => $data->rentDueDay ?? 1,
+            'rent_due_on_move_in' => $data->rentDueOnMoveIn,
             'status' => LeaseStatus::Active,
             'notes' => $data->notes,
         ]);
@@ -282,6 +283,12 @@ class CreateLease
         if ($data->rentDueDay !== null) {
             abort_if(
                 $data->rentDueDay !== $lease->rent_due_day,
+                422,
+                __('The existing lease terms cannot be changed while adding a tenant.'),
+            );
+        }
+        if ($data->rentDueOnMoveIn !== $lease->rent_due_on_move_in) {
+            abort(
                 422,
                 __('The existing lease terms cannot be changed while adding a tenant.'),
             );

@@ -17,12 +17,14 @@ use LogicException;
 
 #[Fillable([
     'property_id',
+    'unit_id',
     'expense_category_id',
     'recurring_expense_id',
     'amount',
     'currency',
     'expense_date',
     'vendor',
+    'maintenance_ticket_id',
     'description',
     'notes',
     'reference',
@@ -84,6 +86,10 @@ class Expense extends Model
     {
         return $this->belongsTo(Property::class);
     }
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
+    }
 
     public function category(): BelongsTo
     {
@@ -93,6 +99,10 @@ class Expense extends Model
     public function recurringExpense(): BelongsTo
     {
         return $this->belongsTo(RecurringExpense::class);
+    }
+    public function maintenanceTicket(): BelongsTo
+    {
+        return $this->belongsTo(MaintenanceTicket::class);
     }
 
     public function voidedByUser(): BelongsTo

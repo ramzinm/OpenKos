@@ -47,6 +47,18 @@ class ExpenseController extends Controller
                             ['%'.mb_strtolower($search).'%'],
                         ),
                     )),
+                Column::make('unit_name', 'Unit')
+                    ->sortable(fn (Builder $query, string $direction) => $query->orderBy(
+                        \App\Models\Unit::select('name')->whereColumn('units.id', 'expenses.unit_id'),
+                        $direction,
+                    ))
+                    ->searchable(fn (Builder $query, string $search) => $query->orWhereHas(
+                        'unit',
+                        fn (Builder $unitQuery) => $unitQuery->whereRaw(
+                            'lower(name) like ?',
+                            ['%'.mb_strtolower($search).'%'],
+                        ),
+                )),
                 Column::make('category_name', 'Category')
                     ->sortable(fn (Builder $query, string $direction) => $query->orderBy(
                         ExpenseCategory::select('label')->whereColumn('expense_categories.id', 'expenses.expense_category_id'),
@@ -114,7 +126,9 @@ class ExpenseController extends Controller
         $query = Expense::query()
             ->with([
                 'property:id,name',
+                'unit:id,name',
                 'category:id,slug,label,is_active',
+                'maintenanceTicket:id,title,reference',
                 'recurringExpense:id,vendor,description,billing_interval,billing_unit',
                 'voidedByUser:id,name',
                 'media' => fn ($mediaQuery) => $mediaQuery
@@ -144,6 +158,7 @@ class ExpenseController extends Controller
         }
 
         $properties = Property::query()
+            ->with('units:id,property_id,name')
             ->when(! $request->user()->isOwner(), fn (Builder $query) => $query->whereHas(
                 'users',
                 fn (Builder $userQuery) => $userQuery->whereKey($request->user()->id),

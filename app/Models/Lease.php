@@ -44,6 +44,7 @@ use LogicException;
     'deposit_refund_amount',
     'deposit_refunded_at',
     'rent_due_day',
+    'rent_due_on_move_in',
     'status',
     'termination_date',
     'termination_reason',
@@ -165,6 +166,7 @@ class Lease extends Model
             'deposit_paid_at' => 'datetime',
             'deposit_refunded_at' => 'datetime',
             'rent_due_day' => 'integer',
+            'rent_due_on_move_in' => 'boolean',
             'termination_date' => 'date:Y-m-d',
         ];
     }
@@ -335,9 +337,72 @@ class Lease extends Model
             }
         });
     }
+    private function scheduleFromMoveInDate(?int $months = 12): Collection
+    {
+        $start = Carbon::parse($this->start_date);
+        $interval = max(1, $this->billing_interval ?? 1);
+        $unit = $this->billing_unit ?? BillingUnit::Month;
 
+        $end = $this->end_date
+            ? Carbon::parse($this->end_date)
+            : now()->addMonthsNoOverflow(max(0, $months - 1))->endOfMonth();
+
+        $schedule = collect();
+        $index = 0;
+
+        while (true) {
+            $periodStart = match ($unit) {
+                BillingUnit::Day => $start->copy()->addDays($index * $interval),
+                BillingUnit::Week => $start->copy()->addWeeks($index * $interval),
+                BillingUnit::Month => $start->copy()->addMonthsNoOverflow($index * $interval),
+                BillingUnit::Year => $start->copy()->addYearsNoOverflow($index * $interval),
+            };
+
+            if ($periodStart > $end) {
+                break;
+            }
+
+            $periodEnd = match ($unit) {
+                BillingUnit::Day => $periodStart->copy()->addDays($interval)->subDay(),
+                BillingUnit::Week => $periodStart->copy()->addWeeks($interval)->subDay(),
+                BillingUnit::Month => $start->copy()->addMonthsNoOverflow(($index + 1) * $interval)->subDay(),
+                BillingUnit::Year => $start->copy()->addYearsNoOverflow(($index + 1) * $interval)->subDay(),
+            };
+
+            $dueDate = $this->billing_strategy === BillingStrategy::Arrears
+                ? $periodEnd->copy()->addDay()
+                : $periodStart->copy();
+
+            if ($this->end_date && $periodEnd > $end) {
+                $periodEnd = $end->copy();
+            }
+
+            $status = $dueDate->copy()->endOfDay()->isPast()
+                ? 'overdue'
+                : ($periodStart->isFuture() ? 'upcoming' : 'due');
+
+            $schedule->push((object) [
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'due_date' => $dueDate,
+                'amount' => $this->rent_amount,
+                'status' => $status,
+            ]);
+
+            $index++;
+        }
+
+        return $schedule;
+    }
     public function schedule(?int $months = 12): Collection
     {
+        if ($this->rent_due_on_move_in) {
+            if (! $this->rent_amount || ! $this->start_date) {
+                return collect();
+            }
+    
+            return $this->scheduleFromMoveInDate($months);
+        }
         if (! $this->rent_amount || ! $this->rent_due_day || ! $this->start_date) {
             return collect();
         }

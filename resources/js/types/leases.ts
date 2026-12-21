@@ -1,8 +1,19 @@
 import type { MoneyAggregate } from './dashboard';
 import type { AvailableUnit, Lease, Property, Tenant } from './models';
 import type { PaginatedData, TableMeta } from './table';
+import type { Expense } from './models';
 
+export type PropertyExpensesPageProps = {
+    property: Property;
+    expenses: PaginatedData<Expense>;
+    sort?: string;
+    search?: string;
+    status?: string;
+    per_page?: number;
+    table: TableMeta;
+};
 export type LeaseTenantOption = Pick<Tenant, 'id' | 'name'>;
+
 
 export type PropertyLeasesPageProps = {
     property: Property;
@@ -41,6 +52,7 @@ export type WholePropertyLeaseFormData = {
     rent_amount: string;
     deposit_amount: string;
     rent_due_day: string;
+    rent_due_on_move_in: boolean;
     notes: string;
 };
 

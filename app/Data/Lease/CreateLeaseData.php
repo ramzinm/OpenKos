@@ -21,5 +21,6 @@ final readonly class CreateLeaseData
         public ?string $notes,
         public ?int $propertyRateId = null,
         public ?int $unitTypeRateId = null,
+        public bool $rentDueOnMoveIn = false,
     ) {}
 }

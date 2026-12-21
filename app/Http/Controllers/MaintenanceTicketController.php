@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Maintenance\BlockUnit;
 use App\Actions\Maintenance\ResolveTicket;
+use App\Actions\Maintenance\AddMaintenanceExpense;
 use App\Business\Maintenance\TransitionValidator;
 use App\Enums\MaintenanceStatus;
 use App\Events\Maintenance\MaintenanceResolved;
@@ -42,7 +43,7 @@ class MaintenanceTicketController extends Controller
     {
         $this->authorize('view', $ticket);
 
-        $ticket->load(['property:id,name', 'unit:id,name,floor', 'assignee:id,name', 'creator:id,name']);
+        $ticket->load(['property:id,name', 'unit:id,name,floor', 'assignee:id,name', 'creator:id,name', 'expense:id,maintenance_ticket_id']);
 
         return Inertia::render('maintenance-tickets/show', [
             'ticket' => $ticket,
@@ -73,7 +74,13 @@ class MaintenanceTicketController extends Controller
             ->defaultSort('-created_at');
 
         $query = MaintenanceTicket::query()
-            ->with(['property:id,name', 'unit:id,name', 'assignee.roles', 'creator.roles'])
+            ->with([
+                'property:id,name',
+                'unit:id,name',
+                'assignee.roles',
+                'creator.roles',
+                'expense:id,maintenance_ticket_id',
+            ])
             ->addSelect([
                 'maintenance_transfer_to' => LeaseUnitHistory::query()
                     ->select('units.name')
@@ -280,7 +287,19 @@ class MaintenanceTicketController extends Controller
 
         return back();
     }
-
+    public function addToExpenses(
+        MaintenanceTicket $ticket,
+        AddMaintenanceExpense $action,
+    ): RedirectResponse {
+        $this->authorize('update', $ticket);
+    
+        $expense = $action->execute($ticket);
+    
+        return back()->with(
+            'success',
+            __('Maintenance expense recorded successfully.')
+        );
+    }
     public function destroy(MaintenanceTicket $ticket): RedirectResponse
     {
         $this->authorize('delete', $ticket);

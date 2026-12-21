@@ -18,7 +18,7 @@ class ExpenseCategoryController extends Controller
         return Inertia::render('settings/expense-categories', [
             'categories' => ExpenseCategory::ordered()
                 ->withCount(['expenses', 'recurringExpenses'])
-                ->get(['id', 'slug', 'label', 'is_active', 'sort_order']),
+                ->get(['id', 'slug', 'label', 'accounting_type', 'is_active', 'sort_order']),
         ]);
     }
 
@@ -29,6 +29,7 @@ class ExpenseCategoryController extends Controller
         ExpenseCategory::create([
             'slug' => $this->uniqueSlug($data['label']),
             'label' => $data['label'],
+            'accounting_type' => $data['accounting_type'],
             'is_active' => $data['is_active'] ?? true,
             'sort_order' => (int) ExpenseCategory::max('sort_order') + 1,
         ]);

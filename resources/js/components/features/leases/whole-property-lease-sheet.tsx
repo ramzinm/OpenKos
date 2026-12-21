@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { useState } from 'react';
 import leases from '@/actions/App/Http/Controllers/LeaseController';
 import { InputError } from '@/components/shared';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,8 @@ import {
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { formatPrice, todayISO } from '@/lib/formatters';
+
+import { DUE_DAY_OPTIONS } from '@/lib/constants';
 import { t } from '@/lib/i18n';
 import type {
     WholePropertyLeaseFormData,
@@ -46,8 +49,10 @@ export default function WholePropertyLeaseSheet({
             rent_amount: firstRate?.amount ?? '',
             deposit_amount: '0',
             rent_due_day: '1',
+            rent_due_on_move_in: false,
             notes: '',
         });
+    const [sameAsMoveInDate, setSameAsMoveInDate] = useState(false);
     const selectedRate = rates.find(
         (rate) => rate.id === data.property_rate_id,
     );
@@ -58,6 +63,7 @@ export default function WholePropertyLeaseSheet({
             onSuccess: () => {
                 reset();
                 onOpenChange(false);
+                setSameAsMoveInDate(false);
             },
         });
     }
@@ -156,12 +162,17 @@ export default function WholePropertyLeaseSheet({
                                     id="whole-start-date"
                                     type="date"
                                     value={data.start_date}
-                                    onChange={(event) =>
-                                        setData(
-                                            'start_date',
-                                            event.target.value,
-                                        )
-                                    }
+                                    onChange={(event) => {
+                                        const newDate = event.target.value;
+                                    
+                                        setData('start_date', newDate);
+                                    
+                                        if (sameAsMoveInDate && newDate) {
+                                            const day = parseInt(newDate.split('-')[2], 10);
+                                            setData('rent_due_day', String(day));
+                                            setData('rent_due_on_move_in', true);
+                                        }
+                                    }}
                                     required
                                 />
                                 <InputError message={errors.start_date} />
@@ -204,20 +215,45 @@ export default function WholePropertyLeaseSheet({
                                 <Label htmlFor="whole-due-day">
                                     {t('Rent due day')}
                                 </Label>
-                                <Input
-                                    id="whole-due-day"
-                                    type="number"
-                                    min="1"
-                                    max="31"
-                                    value={data.rent_due_day}
-                                    onChange={(event) =>
-                                        setData(
-                                            'rent_due_day',
-                                            event.target.value,
-                                        )
+                                <Select
+                                    value={
+                                        sameAsMoveInDate
+                                            ? 'move_in'
+                                            : data.rent_due_day
                                     }
-                                    required
-                                />
+                                    onValueChange={(v) => {
+                                        if (v === 'move_in') {
+                                            setSameAsMoveInDate(true);
+                                            setData('rent_due_on_move_in', true);
+
+                                            const day = data.start_date
+                                                ? parseInt(data.start_date.split('-')[2], 10)
+                                                : NaN;
+
+                                            if (!isNaN(day)) {
+                                                setData('rent_due_day', String(day));
+                                            }
+                                        } else {
+                                            setSameAsMoveInDate(false);
+                                            setData('rent_due_on_move_in', false);
+                                            setData('rent_due_day', v);
+                                        }
+                                    }}
+                                >
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue placeholder={t('Select due day')} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="move_in">
+                                            {t('Same as move-in date')}
+                                        </SelectItem>
+                                        {DUE_DAY_OPTIONS.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {t(opt.label)}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                                 <InputError message={errors.rent_due_day} />
                             </div>
                         </div>

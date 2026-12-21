@@ -1,7 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { Check, Pencil, Trash2, UserPlus } from 'lucide-react';
-import { useState } from 'react';
 import { StatusBadge } from '@/components/shared/status-badge';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -52,7 +52,12 @@ export default function TicketDetailSheet({
     onAssignTo?: () => void;
 }) {
     const [deleteConfirm, setDeleteConfirm] = useState(false);
+    const [expenseAdded, setExpenseAdded] = useState(false);
     const { auth } = usePage<{ auth: { user: { id: number } } }>().props;
+
+    useEffect(() => {
+        setExpenseAdded(!!ticket?.expense);
+    }, [ticket?.id, ticket?.expense]);
 
     if (!ticket) {
         return null;
@@ -215,6 +220,31 @@ export default function TicketDetailSheet({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 border-t py-3 [&_button]:cursor-pointer">
+                        {ticket.expense || expenseAdded ? (
+                            <Button size="sm" variant="secondary" disabled>
+                                Added to Expenses
+                            </Button>
+                        ) : ticket.status === 'resolved' &&
+                        ticket.cost !== null &&
+                        Number(ticket.cost) > 0 ? (
+                            <Button
+                                size="sm"
+                                onClick={() => {
+                                    router.post(
+                                        `/maintenance-tickets/${ticket.id}/add-to-expenses`,
+                                        {},
+                                        {
+                                            onSuccess: () => {
+                                                setExpenseAdded(true);
+                                                router.reload();
+                                            },
+                                        },
+                                    );
+                                }}
+                            >
+                                Add to Expenses
+                            </Button>
+                        ) : null}
                         {canUpdate && (
                             <Button
                                 size="sm"

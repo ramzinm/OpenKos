@@ -34,6 +34,7 @@ it('creates a category with a generated slug', function (): void {
 
     $this->actingAs($owner)->post(route('settings.expense-categories.store'), [
         'label' => 'Landscaping',
+        'accounting_type' => 'operating',
     ]);
 
     expect(ExpenseCategory::where('slug', 'landscaping')
@@ -47,6 +48,7 @@ it('updates a category without changing its slug', function (): void {
 
     $this->actingAs($owner)->patch(route('settings.expense-categories.update', $category), [
         'label' => 'Miscellaneous',
+        'accounting_type' => 'operating',
         'is_active' => false,
     ]);
 

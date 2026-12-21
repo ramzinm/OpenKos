@@ -17,13 +17,14 @@ import { formatPrice } from '@/lib/formatters';
 import { t } from '@/lib/i18n';
 import type { MoneyAggregate } from '@/types';
 
-type SeriesKey = 'revenue' | 'expenses' | 'noi' | 'collected';
+type SeriesKey = 'revenue' | 'expenses' | 'capital_investments' | 'noi' | 'collected';
 
 type FinancialChartPoint = {
     month: string;
     label: string;
     revenue?: MoneyAggregate[];
     expenses?: MoneyAggregate[];
+    capital_investments?: MoneyAggregate[];
     noi?: MoneyAggregate[];
     collected?: MoneyAggregate[];
 };
@@ -51,6 +52,7 @@ type PlotPoint = {
     raw: Partial<Record<SeriesKey, string>>;
     revenue: number;
     expenses: number;
+    capital_investments: number;
     noi: number;
     collected: number;
 };
@@ -61,6 +63,7 @@ const BAR_GAP = 4;
 const SERIES_COLORS: Record<SeriesKey, string> = {
     revenue: 'var(--chart-2)',
     expenses: 'var(--surface-amber-foreground)',
+    capital_investments: 'var(--surface-amber-foreground)',
     noi: 'var(--surface-blue-foreground)',
     collected: 'var(--chart-2)',
 };
@@ -261,6 +264,7 @@ export function FinancialTrendChart({
         const values = {
             revenue: 0,
             expenses: 0,
+            capital_investments: 0,
             noi: 0,
             collected: 0,
         };

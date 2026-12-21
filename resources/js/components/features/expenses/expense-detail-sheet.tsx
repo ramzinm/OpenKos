@@ -117,6 +117,10 @@ export default function ExpenseDetailSheet({
                                     value={expense.property?.name ?? '—'}
                                 />
                                 <DetailRow
+                                    label={t('Unit')}
+                                    value={expense.unit?.name ?? '—'}
+                                />
+                                <DetailRow
                                     label={t('Category')}
                                     value={expense.category?.label ?? '—'}
                                 />
@@ -125,6 +129,23 @@ export default function ExpenseDetailSheet({
                                     value={expense.vendor ?? '—'}
                                 />
                             </section>
+                            {expense.maintenance_ticket && (
+                                <section className="rounded-lg border border-primary/20 bg-primary/5 p-4">
+                                    <h3 className="mb-2 text-sm font-medium">
+                                        {t('Maintenance Ticket')}
+                                    </h3>
+                                    <a
+                                        href={`/maintenance-tickets/${expense.maintenance_ticket.id}`}
+                                        className="text-sm text-primary hover:underline"
+                                    >
+                                        {expense.maintenance_ticket.title}
+                                        {expense.maintenance_ticket.reference
+                                            ? ` (${expense.maintenance_ticket.reference})`
+                                            : ''}
+                                        <ExternalLink className="ml-1 inline size-3.5" />
+                                    </a>
+                                </section>
+                            )}
 
                             {expense.recurring_expense && (
                                 <section className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">

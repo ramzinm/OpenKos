@@ -49,7 +49,7 @@ type PageProps = {
     properties: Array<{ id: number; name: string }>;
 };
 
-type FinancialSeriesKey = 'revenue' | 'expenses' | 'noi' | 'collected';
+type FinancialSeriesKey = 'revenue' | 'expenses' | 'capital_investments' | 'noi' | 'collected';
 
 function currenciesFromPoints(
     points: Array<Partial<Record<FinancialSeriesKey, MoneyAggregate[]>>>,
@@ -367,29 +367,41 @@ function PropertyPerformanceDetails({
     return (
         <div className="bg-muted/30 p-4">
             <div className="space-y-5">
-                <section>
-                    <h4 className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                        {t('Financial')}
-                    </h4>
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        <PerformanceDetailBlock label={t('Revenue')}>
-                            <CompactPerformanceAmounts groups={row.revenue} />
-                        </PerformanceDetailBlock>
-                        <PerformanceDetailBlock label={t('Expenses')}>
-                            <CompactPerformanceAmounts groups={row.expenses} />
-                        </PerformanceDetailBlock>
-                        <PerformanceDetailBlock label={t('NOI')}>
-                            <CompactPerformanceAmounts groups={row.noi} />
-                        </PerformanceDetailBlock>
-                    </div>
-                    <div className="mt-4 border-t border-border/60 pt-3">
-                        <PerformanceDetailBlock label={t('Operating margin')}>
-                            <CompactPerformanceRates
-                                rates={row.operating_margin}
-                            />
-                        </PerformanceDetailBlock>
-                    </div>
-                </section>
+            <section>
+                <h4 className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    {t('Financial')}
+                </h4>
+
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <PerformanceDetailBlock label={t('Revenue')}>
+                        <CompactPerformanceAmounts groups={row.revenue} />
+                    </PerformanceDetailBlock>
+
+                    <PerformanceDetailBlock label={t('Operating Expenses')}>
+                        <CompactPerformanceAmounts groups={row.expenses} />
+                    </PerformanceDetailBlock>
+
+                    <PerformanceDetailBlock label={t('Capital Investments')}>
+                        <CompactPerformanceAmounts
+                            groups={row.capital_investments}
+                        />
+                    </PerformanceDetailBlock>
+
+                    <PerformanceDetailBlock label={t('Total Expenditure')}>
+                        <CompactPerformanceAmounts
+                            groups={row.total_expenditure}
+                        />
+                    </PerformanceDetailBlock>
+
+                    <PerformanceDetailBlock label={t('NOI')}>
+                        <CompactPerformanceAmounts groups={row.noi} />
+                    </PerformanceDetailBlock>
+
+                    <PerformanceDetailBlock label={t('Operating Margin')}>
+                        <CompactPerformanceRates rates={row.operating_margin} />
+                    </PerformanceDetailBlock>
+                </div>
+            </section> 
 
                 <section className="border-t border-border/60 pt-5">
                     <h4 className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -454,23 +466,13 @@ function PerformanceTable({ rows }: { rows: FinancialPropertyPerformance[] }) {
         <div className="overflow-x-auto">
             <table className="w-full text-sm">
                 <thead>
-                    <tr className="border-b border-border text-left text-xs tracking-wide text-muted-foreground uppercase">
-                        <th className="px-2 py-3 font-medium">
-                            {t('Property')}
-                        </th>
-                        <th className="px-2 py-3 text-right font-medium">
-                            {t('Revenue')}
-                        </th>
-                        <th className="px-2 py-3 text-right font-medium">
-                            {t('Expenses')}
-                        </th>
-                        <th className="px-2 py-3 text-right font-medium">
-                            {t('NOI')}
-                        </th>
-                        <th className="px-2 py-3 text-right font-medium">
-                            {t('Margin')}
-                        </th>
-                    </tr>
+                <tr className="border-b border-border text-left text-xs tracking-wide text-muted-foreground uppercase">
+                    <th className="px-2 py-3 font-medium">{t('Property')}</th>
+                    <th className="px-2 py-3 text-right font-medium">{t('Revenue')}</th>
+                    <th className="px-2 py-3 text-right font-medium">{t('Operating Expenses')}</th>
+                    <th className="px-2 py-3 text-right font-medium">{t('Capital Investments')}</th>
+                    <th className="px-2 py-3 text-right font-medium">{t('NOI')}</th>
+                </tr>
                 </thead>
                 <tbody>
                     {rows.map((row) => {
@@ -519,6 +521,10 @@ function PerformanceTable({ rows }: { rows: FinancialPropertyPerformance[] }) {
                                         />
                                     </td>
                                     <td className="px-2 py-3 text-right">
+                                        <PerformanceValue groups={row.capital_investments} />
+                                    </td>
+
+                                    <td className="px-2 py-3 text-right">
                                         <PerformanceValue groups={row.noi} />
                                     </td>
                                     <td className="px-2 py-3 text-right">
@@ -557,6 +563,7 @@ export default function Financial({
     const trendCurrencies = currenciesFromPoints(financial.trends, [
         'revenue',
         'expenses',
+        'capital_investments',     
         'noi',
     ]);
     const cashFlowCurrencies = currenciesFromPoints(financial.cash_flow, [
@@ -719,7 +726,7 @@ export default function Financial({
                     <h2 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                         {t('Financial Overview')}
                     </h2>
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                         <FinancialCard
                             label={t('Billed Revenue')}
                             groups={financial.overview.revenue}
@@ -733,6 +740,20 @@ export default function Financial({
                             icon={TrendingDown}
                             variant="amber"
                             subtext={t('Active expenses only')}
+                        />
+                        <FinancialCard
+                            label={t('Capital Investments')}
+                            groups={financial.overview.capital_investments}
+                            icon={Building2}
+                            variant="amber"
+                            subtext={t('Initial capital, renovation and furnishing')}
+                        />
+                        <FinancialCard
+                            label={t('Total Expenditure')}
+                            groups={financial.overview.total_expenditure}
+                            icon={Receipt}
+                            variant="red"
+                            subtext={t('Operating expenses plus capital investments')}
                         />
                         <FinancialCard
                             label={t('NOI')}
@@ -816,7 +837,7 @@ export default function Financial({
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                 <div className="space-y-1.5">
                                     <CardTitle>
-                                        {t('Revenue, Expenses & NOI')}
+                                        {t('Revenue, Expenses, Capital Investments & NOI')}
                                     </CardTitle>
                                     <p className="text-sm text-muted-foreground">
                                         {t(
@@ -855,6 +876,14 @@ export default function Financial({
                                                     'text-surface-amber-foreground',
                                             },
                                             {
+                                                label: t('Capital Investments'),
+                                                amount: amountForCurrency(
+                                                    financial.overview.capital_investments,
+                                                    selectedTrendCurrency,
+                                                ),
+                                                className: 'text-surface-amber-foreground',
+                                            },
+                                            {
                                                 label: t('NOI'),
                                                 amount: amountForCurrency(
                                                     financial.overview.noi,
@@ -876,6 +905,10 @@ export default function Financial({
                                             {
                                                 key: 'expenses',
                                                 label: t('Expenses'),
+                                            },
+                                            {
+                                                key: 'capital_investments',
+                                                label: t('Capital Investments'),
                                             },
                                             {
                                                 key: 'noi',

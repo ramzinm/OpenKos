@@ -58,6 +58,11 @@ export function PropertyLayout({
             href: properties.workspace.leases.url(property),
         },
         {
+            key: 'expenses',
+            label: 'Expenses',
+            href: properties.workspace.expenses.url(property),
+        },
+        {
             key: 'inspections',
             label: 'Inspections',
             href: properties.workspace.inspections.url(property),

@@ -23,6 +23,7 @@ class UpdateExpenseCategoryRequest extends FormRequest
                 'max:255',
                 Rule::unique('expense_categories', 'label')->ignore($category?->id),
             ],
+            'accounting_type' => ['required', Rule::in(['operating', 'capital'])],
             'is_active' => ['nullable', 'boolean'],
         ];
     }

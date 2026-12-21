@@ -34,7 +34,7 @@ it('lists expenses for the owner with the configured table metadata', function (
             ->component('expenses/index')
             ->has('expenses.data', 1)
             ->where('expenses.data.0.id', $expense->id)
-            ->has('table.columns', 8)
+            ->has('table.columns', 9)
             ->has('table.filters', 4)
             ->has('categories'));
 

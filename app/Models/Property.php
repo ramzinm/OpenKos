@@ -258,6 +258,10 @@ class Property extends Model
     {
         return $this->belongsToMany(User::class)->withTimestamps();
     }
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
 
     public function leases(): HasMany
     {
