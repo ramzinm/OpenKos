@@ -46,5 +46,66 @@ class RegionAndCitySeeder extends Seeder
                 ]);
             }
         }
+
+        // Saudi Arabia: administrative regions and major cities.
+        $saudiRegions = [
+            'Riyadh' => [
+                'Riyadh', 'Al Kharj', 'Diriyah', 'Al Majmaah',
+                'Al Dawadmi', 'Wadi ad-Dawasir',
+            ],
+            'Makkah' => [
+                'Makkah', 'Jeddah', 'Taif', 'Rabigh',
+                'Al Qunfudhah', 'Al Lith',
+            ],
+            'Madinah' => [
+                'Madinah', 'Yanbu', 'AlUla', 'Badr',
+            ],
+            'Eastern Province' => [
+                'Dammam', 'Al Khobar', 'Dhahran', 'Jubail',
+                'Qatif', 'Ras Tanura', 'Al Hofuf',
+                'Al Mubarraz', 'Hafar Al-Batin',
+            ],
+            'Al-Qassim' => [
+                'Buraidah', 'Unaizah', 'Ar Rass',
+            ],
+            'Ha’il' => [
+                'Ha’il', 'Baqa',
+            ],
+            'Tabuk' => [
+                'Tabuk', 'Duba', 'Al Wajh', 'Umluj',
+            ],
+            'Northern Borders' => [
+                'Arar', 'Rafha', 'Turaif',
+            ],
+            'Jazan' => [
+                'Jazan', 'Sabya', 'Abu Arish', 'Samtah',
+            ],
+            'Najran' => [
+                'Najran', 'Sharurah',
+            ],
+            'Al-Bahah' => [
+                'Al Bahah', 'Baljurashi',
+            ],
+            'Al-Jawf' => [
+                'Sakaka', 'Dumat al-Jandal', 'Qurayyat',
+            ],
+            'Asir' => [
+                'Abha', 'Khamis Mushait', 'Bisha', 'Muhayil',
+            ],
+        ];
+
+        foreach ($saudiRegions as $regionName => $cities) {
+            $region = Region::firstOrCreate([
+                'country_code' => 'SA',
+                'name' => $regionName,
+            ]);
+
+            foreach ($cities as $cityName) {
+                City::firstOrCreate([
+                    'region_id' => $region->id,
+                    'name' => $cityName,
+                ]);
+            }
+        }
     }
 }
