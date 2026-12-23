@@ -2,6 +2,12 @@
 
 set -eu
 
+if [ "$(id -u)" -eq 0 ]; then
+    mkdir -p /app/storage/app/private
+    chown -R www-data:www-data /app/storage/app/private
+    exec gosu www-data "$0" "$@"
+fi
+
 mkdir -p \
     bootstrap/cache \
     storage/framework/cache \

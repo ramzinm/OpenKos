@@ -65,6 +65,12 @@ ARG OPENKOS_BUILD_COMMIT_SHA
 
 WORKDIR /app
 
+RUN printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' \
+        > /etc/apt/apt.conf.d/80-retries \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends gosu \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN install-php-extensions \
         bcmath \
         gd \
@@ -118,7 +124,6 @@ ENV APP_ENV=production \
 
 EXPOSE 8080
 
-USER www-data
 
 ENTRYPOINT ["/usr/local/bin/openkos-entrypoint"]
 CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
